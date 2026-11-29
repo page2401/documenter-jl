@@ -1,0 +1,9 @@
+{
+  "engine": "documenter-jl",
+  "packages": {
+    "Documenter.jl": "1.20.0",
+    "julia": "1.11.5",
+    "katex": "0.19.1",
+    "mermaid": "12.3.0"
+  }
+}
