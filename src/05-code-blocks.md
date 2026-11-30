@@ -99,7 +99,40 @@ pip install -r requirements.txt && sphinx-build -b dirhtml . _build/dirhtml
 bundle install && bundle exec jekyll build
 ```
 
-## 5. 底层高亮引擎与 `search_index.js` 离线全文搜索实测小结
+## 5. Documenter.jl 核心科研杀手锏：`@docs` 自动 API 提取、`@repl` 与 `@example` 构建期实时求值
+
+与仅把代码当作静态字符串着色的常规 Markdown 引擎不同，`Documenter.jl` 在运行 `make.jl` 时直接处于真实的 **Julia 1.11 运行时进程**内，天然拥有三大动态编译能力：
+
+### 5.1 `@docs` 模块类型签名与 Docstring 自动提取
+
+直接反射读取 `src/BenchmarkLab.jl` 中的结构体与多重分派方法签名（若函数重命名或签名失配，构建期即刻报错拦截）：
+
+```@docs
+Main.BenchmarkLab.RouteContext
+Main.BenchmarkLab.resolve_route
+```
+
+### 5.2 `@repl` 构建期交互式求值（自动捕获 `julia>` 提示符与返回值）
+
+无需手抄终端输出，`@repl` 在隔离模块沙箱中逐行执行 Julia 表达式并捕获中点黎曼积分逼近 $\sqrt{\pi}$ 的真实精度：
+
+```@repl gaussian
+using Main.BenchmarkLab
+resolve_route(RouteContext("/documenter-jl", "05-code-blocks", true))
+exact = sqrt(pi)
+dx = 8.0 / 32; approx = sum(exp(-(-4.0 + (i - 0.5) * dx)^2) * dx for i in 1:32)
+abs(approx - exact)
+```
+
+### 5.3 `@example` 多媒体分派（`MIME"image/svg+xml"` 构建期直出矢量曲线）
+
+当代码块最后一个表达式支持 `Base.show(io, MIME"image/svg+xml", obj)` 时，`Documenter.jl` 会自动调用多媒体渲染协议，将计算生成的高斯钟形曲线 `<svg>` 直接内嵌到静态 HTML 中（100% 零外部依赖、零客户端绘图 JS）：
+
+```@example gaussian
+GaussianCurve(120)
+```
+
+## 6. 底层高亮引擎与 `search_index.js` 离线全文搜索实测小结
 
 1. **构建期 `prerender` 高亮对比**：相比默认客户端异步加载 `cdnjs` 的 `highlight.js`，开启 `Documenter.HTML(prerender = true)` 后代码块在 HTML 落盘时即完成静态分词，切换 `documenter-light`、`documenter-dark` 与 `catppuccin-*` 六套内置主题时零闪烁切换配色。
 2. **原生 `search_index.js` 离线全文检索发现**：`Documenter.jl` 构建期自动按章节锚点切分全站文档，生成纯静态 `build/search_index.js`（全局变量 `documenterSearchIndex = {"docs": [...]}`，完整收录 `resolveRoute`、`strictZeroCdn`、`nojekyll`、`katex`、`mermaid`、`数学公式`、`代码块` 等中英文正文与代码词条）。值得记录的真实工程细节是：上游 `Documenter.jl v1.20.0` 默认前端 `search.js` 不仅在 Web Worker 中通过 `importScripts` 拉取远程 `cdnjs` 的 `minisearch` 包，且其 `processTerm` 正则 `[^a-zA-Z0-9@!+\-/*^&%|<>._=:]+` 会把纯中文查询词（如 `数学公式`、`代码块`）剥离为空串！本子站通过本地零外链搜索适配器直接读取原生 `search_index.js`，一举实现零 CDN 依赖与中英文双语即时检索。

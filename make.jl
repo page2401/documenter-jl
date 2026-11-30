@@ -1,5 +1,8 @@
 using Documenter
 
+include(joinpath(@__DIR__, "src", "BenchmarkLab.jl"))
+using .BenchmarkLab
+
 const BUILD_DIR = joinpath(@__DIR__, "build")
 const HLJS_BUNDLE = joinpath(@__DIR__, "vendor", "highlight.bundle.js")
 
@@ -7,6 +10,8 @@ makedocs(
     sitename = "Documenter.jl Benchmark",
     authors = "page2401",
     remotes = nothing,
+    modules = [BenchmarkLab],
+    checkdocs = :none,
     build = "build",
     source = "src",
     format = Documenter.HTML(
